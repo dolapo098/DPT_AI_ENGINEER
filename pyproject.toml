@@ -1,0 +1,49 @@
+[project]
+name = "departmentoftransporttask"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { name = "Adedolapo Adaranijo", email = "dolapo098@yahoo.com" }
+]
+requires-python = ">=3.13"
+dependencies = [
+    "chromadb>=1.5.9",
+    "groq>=1.7.0",
+    "langchain-text-splitters>=1.2.0",
+    "pydantic>=2.14.4",
+    "python-dotenv>=1.2.4",
+    "sentence-transformers>=6.3.0",
+    "unstructured>=0.27.38",
+    "unstructured-client>=0.47.0",
+]
+
+[project.scripts]
+departmentoftransporttask = "departmentoftransporttask:main"
+
+[build-system]
+requires = ["uv_build>=0.13.1,<0.14.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "ruff>=0.17.6",
+]
+
+[tool.ruff]
+line-length = 116
+target-version = "py312"
+
+[tool.ruff.lint]
+select = [
+    "E",   # PEP 8 errors
+    "F",   # Pyflakes: unused imports, undefined variables
+    "W",   # PEP 8 warnings
+    "I",   # Import sorting
+    "B",   # Bugbear: potential bugs
+    "UP",  # Modern Python syntax
+]
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
