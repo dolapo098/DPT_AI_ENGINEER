@@ -1,8 +1,9 @@
 from abc import ABC, abstractmethod
+
 from departmentoftransporttask.model import Chunk
 
-class VectorDB(ABC):
 
+class VectorDB(ABC):
     @abstractmethod
     def add_documents(self, chunks: list[Chunk]) -> None:
         pass
@@ -12,9 +13,7 @@ class VectorDB(ABC):
         pass
 
     @abstractmethod
-    def get_document_metadata(
-        self, source: str
-    ) -> dict[str, str | None] | None:
+    def get_document_metadata(self, source: str) -> dict[str, str | None] | None:
         """Retrieve metadata for an existing document."""
         pass
 

@@ -1,10 +1,12 @@
 import logging
 import os
+import time
+
 from dotenv import load_dotenv
-from groq import Groq, APIError
+from groq import Groq, GroqError, RateLimitError
 
 from departmentoftransporttask.interface.i_llm import ILLM
-from departmentoftransporttask.model import LLMResponse
+from departmentoftransporttask.model import LLMError, LLMResponse
 
 load_dotenv()
 
@@ -14,10 +16,11 @@ logger = logging.getLogger(__name__)
 class GroqLLM(ILLM):
     """Groq implementation of the LLM interface."""
 
+    MAX_RETRIES = 5
+
     def __init__(self):
         api_key = os.getenv("GROQ_API_KEY")
         model = os.getenv("GROQ_MODEL")
-        temperature = os.getenv("GROQ_TEMPERATURE")
 
         if not api_key:
             raise ValueError("GROQ_API_KEY must be configured.")
@@ -25,48 +28,70 @@ class GroqLLM(ILLM):
         if not model:
             raise ValueError("GROQ_MODEL must be configured.")
 
-        if temperature is None:
-            raise ValueError("GROQ_TEMPERATURE must be configured.")
-
-        self.temperature = float(temperature)
-
-        if not 0 <= self.temperature <= 2:
-            raise ValueError(
-                "GROQ_TEMPERATURE must be between 0 and 2."
-            )
-
         self.model = model
-        self.client = Groq(api_key=api_key)
+
+        # Disable SDK retries because we handle retries ourselves.
+        self.client = Groq(
+            api_key=api_key,
+            max_retries=0,
+        )
 
     def invoke(self, prompt: str) -> LLMResponse:
-        """Send a prompt to Groq and return the generated response."""
+        """Send a prompt to Groq, retrying when rate limited.
 
-        logger.info("Sending request to Groq using model %s", self.model)
+        Raises:
+            LLMError: if Groq stays rate limited or the request fails.
+        """
 
-        try:
-            response = self.client.chat.completions.create(
-                model=self.model,
-                messages=[
-                    {"role": "user", "content": prompt}
-                ],
-                temperature=self.temperature,
-            )
+        for attempt in range(self.MAX_RETRIES + 1):
+            try:
+                response = self.client.chat.completions.create(
+                    model=self.model,
+                    messages=[
+                        {
+                            "role": "user",
+                            "content": prompt,
+                        }
+                    ],
+                    temperature=0,
+                )
 
-            if not response.choices:
-                raise RuntimeError("The LLM returned no response choices.")
+                return LLMResponse(parsed=response.choices[0].message.content or "")
 
-            content = response.choices[0].message.content
+            except RateLimitError as error:
+                if attempt == self.MAX_RETRIES:
+                    logger.error(
+                        "Groq rate limit exceeded after %d retries.",
+                        self.MAX_RETRIES,
+                    )
+                    raise LLMError("Groq rate limit exceeded.") from error
 
-            if not content:
-                raise RuntimeError("The LLM returned an empty response.")
+                delay = self._retry_delay(error, attempt)
 
-            logger.info("Received response successfully from Groq")
+                logger.warning(
+                    "Rate limited. Retrying in %.0f seconds (retry %d of %d).",
+                    delay,
+                    attempt + 1,
+                    self.MAX_RETRIES,
+                )
 
-            return LLMResponse(parsed=content)
+                time.sleep(delay)
 
-        except APIError as error:
-            logger.exception("Groq API request failed")
+            except GroqError as error:
+                raise LLMError("Groq request failed.") from error
 
-            raise RuntimeError(
-                "Failed to generate a response using the Groq API."
-            ) from error
+        raise LLMError("Retry loop ended without a result.")
+
+    @staticmethod
+    def _retry_delay(error: RateLimitError, attempt: int) -> float:
+        """Use Groq's retry-after header when available."""
+
+        retry_after = error.response.headers.get("retry-after")
+
+        if retry_after:
+            try:
+                return float(retry_after) + 1
+            except ValueError:
+                pass
+
+        return min(2**attempt * 2, 60)

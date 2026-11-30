@@ -1,7 +1,10 @@
 import os
 from uuid import uuid4
+
 from langchain_text_splitters import RecursiveCharacterTextSplitter
+
 from departmentoftransporttask.model import Chunk, ProcessedDocument
+
 from .interface.i_chunking_pipeline import IChunkingPipeline
 
 
@@ -24,11 +27,7 @@ class ChunkingPipeline(IChunkingPipeline):
         return f"{self.chunk_size}:{self.chunk_overlap}"
 
     def create_chunks(self, document: ProcessedDocument) -> list[Chunk]:
-        content = "\n\n".join(
-            stripped
-            for element in document.elements
-            if (stripped := element.text.strip())
-        )
+        content = "\n\n".join(stripped for element in document.elements if (stripped := element.text.strip()))
 
         document_chunks = self.text_splitter.split_text(content)
 

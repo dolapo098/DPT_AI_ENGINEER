@@ -1,4 +1,3 @@
-
 import logging
 import os
 
@@ -7,6 +6,7 @@ from chromadb.utils import embedding_functions
 from dotenv import load_dotenv
 
 from departmentoftransporttask.model import Chunk
+
 from .vector_db import VectorDB
 
 load_dotenv()
@@ -23,24 +23,18 @@ class ChromaAdapter(VectorDB):
         embedding_model = os.getenv("SENTENCE_TRANSFORMER_MODEL")
 
         if not chroma_host or not chroma_port:
-            raise ValueError(
-                "CHROMA_HOST and CHROMA_PORT must be configured."
-            )
+            raise ValueError("CHROMA_HOST and CHROMA_PORT must be configured.")
 
         if not embedding_model:
-            raise ValueError(
-                "SENTENCE_TRANSFORMER_MODEL must be configured."
-            )
+            raise ValueError("SENTENCE_TRANSFORMER_MODEL must be configured.")
 
         self.client = chromadb.HttpClient(
             host=chroma_host,
             port=int(chroma_port),
         )
 
-        self.embedding_function = (
-            embedding_functions.SentenceTransformerEmbeddingFunction(
-                model_name=embedding_model
-            )
+        self.embedding_function = embedding_functions.SentenceTransformerEmbeddingFunction(
+            model_name=embedding_model
         )
 
         self.collection = self.client.get_or_create_collection(
@@ -64,10 +58,7 @@ class ChromaAdapter(VectorDB):
         self.collection.upsert(
             ids=[chunk.chunk_id for chunk in chunks],
             documents=[chunk.content for chunk in chunks],
-            metadatas=[
-                chunk.metadata.model_dump(mode="json")
-                for chunk in chunks
-            ],
+            metadatas=[chunk.metadata.model_dump(mode="json") for chunk in chunks],
         )
 
         logger.info(
@@ -108,9 +99,7 @@ class ChromaAdapter(VectorDB):
     def delete_document(self, source: str) -> None:
         """Delete all chunks belonging to a document."""
 
-        self.collection.delete(
-            where={"source": source}
-        )
+        self.collection.delete(where={"source": source})
 
         logger.info(
             "Deleted existing chunks for: %s",

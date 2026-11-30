@@ -1,11 +1,12 @@
 import logging
-from departmentoftransporttask.request_query import RequestQuery
-from departmentoftransporttask.interface.i_retriever import IRetriever
-from departmentoftransporttask.interface.i_dpt_rag_service import IDPTRAGService
-from departmentoftransporttask.retriever import Retriever
-from departmentoftransporttask.dpt_rag_service import DPTRAGService
-from departmentoftransporttask.llm import GroqLLM
+
 from departmentoftransporttask.database.chroma_db_adapter import ChromaAdapter
+from departmentoftransporttask.dpt_rag_service import DPTRAGService
+from departmentoftransporttask.interface.i_dpt_rag_service import IDPTRAGService
+from departmentoftransporttask.interface.i_retriever import IRetriever
+from departmentoftransporttask.llm import GroqLLM
+from departmentoftransporttask.request_query import RequestQuery
+from departmentoftransporttask.retriever import Retriever
 
 
 def main() -> None:

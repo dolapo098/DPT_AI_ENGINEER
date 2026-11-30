@@ -1,6 +1,7 @@
 """Prompt templates for the Department for Transport RAG application."""
 
 from typing import TypedDict
+
 from departmentoftransporttask.model import Chunk
 
 DPT_SYSTEM_PROMPT = (
@@ -34,6 +35,7 @@ USER QUESTION:
 ANSWER:
 """
 
+
 class RAGPromptKwargs(TypedDict):
     """Required arguments for RAG question-answering prompts."""
 
@@ -41,15 +43,12 @@ class RAGPromptKwargs(TypedDict):
     question: str
     context: str
 
+
 def rag_question_answering_prompt(system_prompt: str, question: str, chunks: list[Chunk]) -> str:
     """Generate a prompt for answering a question using retrieved chunks."""
 
     context = "\n\n".join(
-        (
-            f"Source: {chunk.metadata.title}\n"
-            f"URL: {chunk.metadata.source}\n"
-            f"Content: {chunk.content}"
-        )
+        (f"Source: {chunk.metadata.title}\nURL: {chunk.metadata.source}\nContent: {chunk.content}")
         for chunk in chunks
     )
 

@@ -1,9 +1,9 @@
 import logging
 import os
 
-from departmentoftransporttask.model import Chunk
 from departmentoftransporttask.database.vector_db import VectorDB
 from departmentoftransporttask.interface.i_retriever import IRetriever
+from departmentoftransporttask.model import Chunk
 
 logger = logging.getLogger(__name__)
 

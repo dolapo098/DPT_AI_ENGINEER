@@ -1,5 +1,7 @@
 from abc import ABC, abstractmethod
+
 from departmentoftransporttask.model import Chunk
+
 
 class IRetriever(ABC):
     """Contract for retrieving relevant document chunks."""

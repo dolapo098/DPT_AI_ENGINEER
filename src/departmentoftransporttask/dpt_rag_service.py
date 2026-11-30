@@ -1,12 +1,14 @@
 import logging
-from departmentoftransporttask.request_query import RequestQuery
-from departmentoftransporttask.interface.i_retriever import IRetriever
-from departmentoftransporttask.interface.i_llm import ILLM
+
 from departmentoftransporttask.interface.i_dpt_rag_service import IDPTRAGService
+from departmentoftransporttask.interface.i_llm import ILLM
+from departmentoftransporttask.interface.i_retriever import IRetriever
+from departmentoftransporttask.model import LLMError
 from departmentoftransporttask.prompt import (
     DPT_SYSTEM_PROMPT,
     rag_question_answering_prompt,
 )
+from departmentoftransporttask.request_query import RequestQuery
 
 logger = logging.getLogger(__name__)
 
@@ -29,6 +31,11 @@ class DPTRAGService(IDPTRAGService):
 
         # Collect the user's question.
         user_query = self.request_query.user_input()
+
+        if not user_query:
+            logger.info("User exited the application")
+            return "Goodbye!"
+
         logger.info("Received user query")
 
         # Retrieve relevant document chunks.
@@ -56,9 +63,6 @@ class DPTRAGService(IDPTRAGService):
             logger.info("Generated response successfully")
             return response.parsed
 
-        except RuntimeError:
+        except LLMError:
             logger.exception("Failed to generate an LLM response")
-            return (
-                "I'm sorry, but I couldn't generate an answer "
-                "at the moment. Please try again later."
-            )
+            return "I'm sorry, but I couldn't generate an answer at the moment. Please try again later."

@@ -1,5 +1,7 @@
 from abc import ABC, abstractmethod
+
 from departmentoftransporttask.model import Chunk, ProcessedDocument
+
 
 class IChunkingPipeline(ABC):
     """Interface for document chunking."""

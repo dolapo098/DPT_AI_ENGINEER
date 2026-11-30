@@ -1,21 +1,18 @@
+import hashlib
 import logging
 import os
 import re
 import unicodedata
-import hashlib
 from pathlib import Path
+
 from dotenv import load_dotenv
 from unstructured_client import UnstructuredClient
 from unstructured_client.models import operations, shared
 from unstructured_client.models.errors import SDKError
-from departmentoftransporttask.model import (
-    Document,
-    DocumentElement,
-    DocumentMetaData,
-    ProcessedDocument
-)
-from departmentoftransporttask.interface.i_chunking_pipeline import IChunkingPipeline
+
 from departmentoftransporttask.database.vector_db import VectorDB
+from departmentoftransporttask.interface.i_chunking_pipeline import IChunkingPipeline
+from departmentoftransporttask.model import Document, DocumentElement, DocumentMetaData, ProcessedDocument
 
 load_dotenv()
 logger = logging.getLogger(__name__)
@@ -27,16 +24,14 @@ class IngestionPipeline:
     SEPARATOR = re.compile(r"^-{10,}\s*$", re.MULTILINE)
     EMPTY_BULLET = re.compile(r"^[-*•][ \t]*\n+(?=\S)", re.MULTILINE)
     NOISE_LINES = {"start now"}
-    QUOTES = str.maketrans(
-        {"‘": "'", "’": "'", "“": '"', "”": '"'}
-    )
+    QUOTES = str.maketrans({"‘": "'", "’": "'", "“": '"', "”": '"'})
 
     def __init__(
         self,
         documents_directory: str | Path,
         vector_db: VectorDB,
         chunking_pipeline: IChunkingPipeline,
-        client = None,
+        client=None,
     ):
         self.documents_directory = Path(documents_directory)
         self.vector_db = vector_db
@@ -49,10 +44,9 @@ class IngestionPipeline:
 
         if not api_key:
             raise ValueError("UNSTRUCTURED_API_KEY environment variable is missing")
-        
+
         return UnstructuredClient(api_key_auth=api_key)
 
-    
     def load_documents(self) -> None:
         """Load, partition and chunk every .txt file."""
 
@@ -91,9 +85,7 @@ class IngestionPipeline:
                     elements=elements,
                 )
 
-                document_chunks = self.chunking_pipeline.create_chunks(
-                    processed_document
-                )
+                document_chunks = self.chunking_pipeline.create_chunks(processed_document)
 
                 # Remove old chunks if the document or configuration has changed.
                 if existing_metadata is not None:
@@ -114,7 +106,6 @@ class IngestionPipeline:
             except (ValueError, SDKError) as error:
                 logger.error("Skipping %s: %s", file_path.name, error)
 
-
     def load_document(self, file_path: Path) -> Document:
         """Read one file into a Document with validated metadata and cleaned content."""
 
@@ -129,7 +120,7 @@ class IngestionPipeline:
         document_metadata = DocumentMetaData(
             **metadata,
             content_hash=content_hash,
-            chunking_config= self.chunking_pipeline.config,
+            chunking_config=self.chunking_pipeline.config,
         )
 
         return Document(
@@ -149,7 +140,6 @@ class IngestionPipeline:
         metadata = {}
 
         for line in header.strip().splitlines():
-
             if ":" not in line:
                 continue
 
@@ -164,10 +154,7 @@ class IngestionPipeline:
         content = unicodedata.normalize("NFC", content).replace("\xa0", " ")
 
         lines = [line.rstrip() for line in content.split("\n")]
-        lines = [
-            line for line in lines
-            if line.strip().lower() not in self.NOISE_LINES
-        ]
+        lines = [line for line in lines if line.strip().lower() not in self.NOISE_LINES]
         content = "\n".join(lines)
 
         content = self.EMPTY_BULLET.sub("- ", content)
@@ -184,14 +171,10 @@ class IngestionPipeline:
 
         for block in re.split(r"\n\s*\n", content):
             lines = [line for line in block.split("\n") if line.strip()]
-            is_row = bool(lines) and all(
-                line.lstrip().startswith("|") for line in lines
-            )
+            is_row = bool(lines) and all(line.lstrip().startswith("|") for line in lines)
 
             if is_row:
-                output.append(
-                    " | ".join(line.lstrip()[1:].strip() for line in lines)
-                )
+                output.append(" | ".join(line.lstrip()[1:].strip() for line in lines))
             else:
                 output.append(block)
 
@@ -201,9 +184,7 @@ class IngestionPipeline:
     def generate_content_hash(content: str) -> str:
         """Generate a SHA-256 hash for document content."""
 
-        return hashlib.sha256(
-            content.encode("utf-8")
-        ).hexdigest()
+        return hashlib.sha256(content.encode("utf-8")).hexdigest()
 
     def parse_content(self, content: str) -> list[DocumentElement]:
         """Partition cleaned text into typed document elements."""
@@ -213,9 +194,7 @@ class IngestionPipeline:
             file_name="document.txt",
         )
 
-        request = operations.PartitionRequest(
-            partition_parameters=shared.PartitionParameters(files=files)
-        )
+        request = operations.PartitionRequest(partition_parameters=shared.PartitionParameters(files=files))
 
         response = self.client.general.partition(request=request)
 

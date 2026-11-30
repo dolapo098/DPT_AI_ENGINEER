@@ -1,8 +1,10 @@
 import logging
+
 from dotenv import load_dotenv
-from departmentoftransporttask.ingestion import IngestionPipeline
-from departmentoftransporttask.database.chroma_db_adapter import ChromaAdapter
+
 from departmentoftransporttask.chunking_pipeline import ChunkingPipeline
+from departmentoftransporttask.database.chroma_db_adapter import ChromaAdapter
+from departmentoftransporttask.ingestion import IngestionPipeline
 
 load_dotenv()
 
@@ -13,9 +15,7 @@ def main() -> None:
         format="%(asctime)s - %(name)s - %(levelname)s - %(message)s",
     )
 
-    vector_db = ChromaAdapter(
-        collection_name="dpt_documents"
-    )
+    vector_db = ChromaAdapter(collection_name="dpt_documents")
 
     chunking_pipeline = ChunkingPipeline()
 

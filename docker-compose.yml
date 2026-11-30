@@ -1,0 +1,17 @@
+services:
+  chroma:
+    image: chromadb/chroma:1.5.3
+    container_name: dpt-chroma
+    entrypoint: ["chroma"]
+    command:
+      - run
+      - --path
+      - /chroma/chroma
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8000"
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./data/chroma:/chroma/chroma
