@@ -4,194 +4,129 @@
 
 This project implements a Retrieval-Augmented Generation (RAG) application that answers vehicle-related questions using a supplied collection of GOV.UK motoring documents.
 
-The application combines document retrieval with a foundation model to generate responses grounded in the supplied information. It also includes an evaluation pipeline to assess retrieval and answer-generation quality using the supplied evaluation dataset.
+The application retrieves relevant information from the document collection and uses a foundation model to generate answers grounded in the retrieved context. It is designed to provide useful responses while avoiding unsupported claims when the available documents do not contain sufficient information.
 
-### Objectives
+## 2. Solution Architecture
 
-- Process and index the supplied GOV.UK motoring documents.
-- Retrieve relevant information in response to user questions.
-- Generate context-grounded answers using a foundation model.
-- Handle questions that cannot be supported by the supplied documents.
-- Evaluate the quality of retrieval and generated responses.
-
-## 2. Architecture
-
-The application follows a Retrieval-Augmented Generation architecture.
+The application follows a RAG architecture:
 
 1. **Document ingestion:** Processes the supplied GOV.UK motoring documents.
-2. **Chunking:** Splits documents into smaller, overlapping text chunks.
-3. **Embedding:** Converts text chunks into vector embeddings using Sentence Transformers.
-4. **Vector storage:** Stores embeddings and associated document metadata in ChromaDB.
-5. **Retrieval:** Retrieves relevant document chunks based on the user's question.
-6. **Generation:** Passes the question and retrieved context to a foundation model to generate an answer.
-7. **Evaluation:** Evaluates retrieval and generation quality using Ragas.
+2. **Document chunking:** Splits documents into smaller text chunks.
+3. **Embedding generation:** Converts chunks into vector embeddings.
+4. **Vector storage:** Stores embeddings and metadata in ChromaDB.
+5. **Retrieval:** Finds relevant document chunks for a user's question.
+6. **Answer generation:** Uses the retrieved context to generate a grounded response.
 
 ## 3. Technology Stack
 
-| Technology               | Purpose                               |
-| ------------------------ | ------------------------------------- |
-| Python 3.13+             | Application development               |
-| uv                       | Dependency and environment management |
-| ChromaDB                 | Vector database                       |
-| Sentence Transformers    | Text embeddings                       |
-| Groq                     | Foundation model inference            |
-| LangChain Text Splitters | Document chunking                     |
-| Unstructured             | Document processing                   |
-| Ragas                    | RAG evaluation                        |
-| Pandas                   | Evaluation dataset processing         |
-| Docker Compose           | Running ChromaDB                      |
+- **Python 3.13+** – Application implementation.
+- **uv** – Dependency and project management.
+- **ChromaDB** – Vector database for document embeddings and retrieval.
+- **Sentence Transformers (`all-MiniLM-L6-v2`)** – Text embedding model.
+- **Groq** – Foundation model inference.
+- **OpenAI GPT-OSS 120B (`openai/gpt-oss-120b`)** – Language model.
+- **Unstructured API** – Document processing.
+- **LangChain Text Splitters** – Document chunking.
+- **Ragas** – RAG evaluation.
+- **Pytest** – Automated testing.
+- **Ruff** – Code formatting and linting.
+- **Docker Compose** – ChromaDB service.
 
-## 4. Foundation Model
+## 4. Project Setup
 
-The application uses:
+### Prerequisites
 
-- **Model:** `openai/gpt-oss-120b`
-- **Provider:** Groq
-- **Integration:** Groq Python SDK
+- Python 3.13 or later
+- uv
+- Docker Desktop
+- Groq API key
+- Unstructured API key
 
-The foundation model receives the user's question alongside the retrieved document context. Its role is to generate a useful response based on the information provided, rather than relying solely on its pretrained knowledge.
+### Install dependencies
 
-The application uses configurable environment variables for model settings and API credentials.
-
-## 5. Project Structure
-
-```text
-DepartmentOfTransportTask/
-│
-├── data/
-│   ├── govuk_motoring_docs/
-│   ├── eval_file.csv
-│   ├── enriched_eval_file.csv
-│   └── chroma/
-│
-├── src/
-│   └── departmentoftransporttask/
-│       ├── database/
-│       ├── interface/
-│       ├── model/
-│       ├── prompt/
-│       ├── ...
-│
-├── tests/                    # Automated tests, if added
-├── main.py                   # Interactive CLI
-├── run_ingestion.py           # Document ingestion
-├── run_eval_dataset.py        # Evaluation pipeline
-│
-├── docker-compose.yml
-├── Dockerfile
-├── pyproject.toml
-├── uv.lock
-├── .env.example
-├── .gitignore
-└── README.md
-```
-
-## 6. Prerequisites
-
-Before running the application, ensure you have:
-
-- Python 3.13 or later.
-- [uv](https://docs.astral.sh/uv/).
-- [Docker Desktop](https://www.docker.com/products/docker-desktop/).
-- A Groq API key.
-- The required Unstructured API credentials, if using the configured Unstructured API.
-
-## 7. Installation and Configuration
-
-### 7.1 Clone the repository
+Clone the repository and navigate to the project directory:
 
 ```bash
 git clone https://github.com/dolapo098/DPT_AI_ENGINEER.git
 cd DPT_AI_ENGINEER
 ```
 
-### 7.2 Install dependencies
+Install the project dependencies:
 
 ```bash
 uv sync
 ```
 
-This creates the project environment and installs the dependencies defined in `pyproject.toml` and `uv.lock`.
+### Environment configuration
 
-### 7.3 Configure environment variables
-
-Create a `.env` file in the project root, using `.env.example` as a template.
-
-Configure the required credentials and application settings.
-
-Example:
+Create a `.env` file in the project root and configure the required environment variables:
 
 ```env
-# Groq
-GROQ_API_KEY=your_groq_api_key
-GROQ_MODEL=openai/gpt-oss-120b
-GROQ_TEMPERATURE=0.0
+GROQ_API_KEY=
+UNSTRUCTURED_API_KEY=
 
-# ChromaDB
+GROQ_MODEL=openai/gpt-oss-120b
+GROQ_TEMPERATURE=
+
 CHROMA_HOST=localhost
 CHROMA_PORT=8000
 
-# Embeddings
 SENTENCE_TRANSFORMER_MODEL=all-MiniLM-L6-v2
 
-# Chunking
-CHUNK_SIZE=your_configured_chunk_size
-CHUNK_OVERLAP=your_configured_chunk_overlap
-
-# Retrieval
-RELEVANCE_THRESHOLD=your_configured_threshold
-
-# Unstructured
-UNSTRUCTURED_API_KEY=your_unstructured_api_key
+CHUNK_SIZE=
+CHUNK_OVERLAP=
+RELEVANCE_THRESHOLD=
 ```
 
-Replace the example values with the configuration used by your environment. Do not commit `.env` or expose API credentials.
+Provide the appropriate values for the configuration variables. Keep API keys and other secrets out of source control.
 
-## 8. Running the Application
+## 5. Document Ingestion
 
-### 8.1 Start ChromaDB
+The supplied GOV.UK motoring documents are stored in `data/govuk_motoring_docs`.
 
-ChromaDB runs in Docker using Docker Compose.
-
-```bash
-docker compose up -d chroma
-```
-
-The database is accessible locally at:
-
-```text
-http://localhost:8000
-```
-
-Verify that ChromaDB is responding:
-
-```powershell
-Invoke-RestMethod http://localhost:8000/api/v2/heartbeat
-```
-
-### 8.2 Ingest the documents
-
-Run the ingestion script:
+Run the ingestion pipeline:
 
 ```bash
 uv run run_ingestion.py
 ```
 
-The ingestion pipeline processes the supplied documents, creates text chunks, generates embeddings and stores them in ChromaDB.
+The pipeline processes the documents, generates chunks and embeddings, and stores them in ChromaDB.
 
-Document metadata and content hashes are used to identify unchanged documents and avoid unnecessary reprocessing.
+Document metadata includes source information, retrieval details, content hashes and chunking configuration.
 
-### 8.3 Run the question-answering application
+Content hashes and chunking configuration are used to identify unchanged documents and avoid unnecessary reprocessing. When a document changes, its existing chunks are replaced with newly processed chunks.
+
+## 6. Question Answering
+
+Start the application:
 
 ```bash
 uv run main.py
 ```
 
-The application starts an interactive command-line interface where users can submit vehicle-related questions.
+The application provides an interactive command-line interface for vehicle-related questions.
 
-## 9. Evaluation
+For each query, the system retrieves relevant document chunks and supplies them as context to the language model. The generated response is intended to remain grounded in the supplied information.
 
-The project includes an evaluation pipeline that uses the supplied evaluation CSV.
+If relevant information cannot be retrieved, the application uses a fallback response rather than presenting unsupported information as fact.
+
+### Input validation
+
+The application includes basic input validation to handle:
+
+- Empty queries.
+- Queries exceeding the configured maximum length.
+- Potential payment-card details.
+- Password-related input.
+- UK National Insurance number patterns.
+
+Payment-card candidates are checked using the Luhn algorithm to reduce false positives. Invalid or sensitive inputs are rejected before retrieval and language-model invocation.
+
+The application also handles graceful termination through commands such as `exit` and `quit`, as well as keyboard interruption and end-of-input.
+
+## 7. Evaluation
+
+The project includes an evaluation pipeline using the supplied evaluation dataset.
 
 Run the evaluation:
 
@@ -199,149 +134,85 @@ Run the evaluation:
 uv run run_eval_dataset.py
 ```
 
-The evaluation pipeline:
+The evaluation pipeline uses Ragas to assess different aspects of RAG performance, including:
 
-1. Loads questions and reference answers from the supplied evaluation dataset.
-2. Retrieves relevant context from ChromaDB.
-3. Generates answers using the configured foundation model.
-4. Evaluates the results using Ragas.
-5. Saves the generated answers, retrieved context and evaluation results.
+- **Faithfulness** – Whether generated answers are supported by the retrieved context.
+- **Answer relevancy** – Whether answers address the questions asked.
+- **Answer correctness** – Whether answers are factually correct against the reference answers.
+- **Context precision** – Whether retrieved context is relevant to the question.
+- **Context recall** – Whether the retrieved context contains the information needed to answer the question.
 
-The enriched evaluation results are written to:
+Evaluation results are written to `data/enriched_eval_file.csv`. This is a generated output and is not included in source control. The original supplied evaluation dataset, `data/eval_file.csv`, is preserved.
 
-```text
-data/enriched_eval_file.csv
+Evaluation results depend on successful model and evaluation-metric execution, including the availability of external API services and their rate limits.
+
+## 8. Running the Application
+
+### 8.1 Start ChromaDB
+
+ChromaDB runs in a Docker container using Docker Compose:
+
+```bash
+docker compose up -d chroma
 ```
 
-### 9.1 Evaluation Metrics
+The service uses the `chromadb/chroma:1.5.3` image and is exposed locally on port `8000`. Its data is persisted in `data/chroma` through a Docker bind mount.
 
-The following Ragas metrics are used:
+The application connects using `CHROMA_HOST=localhost` and `CHROMA_PORT=8000`. It uses the `dpt_documents` collection with cosine distance for similarity search.
 
-| Metric             | Purpose                                                                                          |
-| ------------------ | ------------------------------------------------------------------------------------------------ |
-| Faithfulness       | Measures whether generated answers are supported by the retrieved context.                       |
-| Answer Relevancy   | Measures whether generated answers address the user's question.                                  |
-| Answer Correctness | Measures the factual accuracy of generated answers against reference answers.                    |
-| Context Precision  | Measures how relevant the retrieved context is, particularly in its ranking.                     |
-| Context Recall     | Measures whether the retrieved context contains the information required to answer the question. |
+To stop ChromaDB:
 
-These metrics provide quantitative insight into both retrieval and generation performance.
+```bash
+docker compose down
+```
 
-Evaluation results should be interpreted alongside individual examples, as aggregate scores alone may not reveal all failure modes.
+### 8.2 Ingest documents
 
-## 10. Handling Unsupported Questions
+```bash
+uv run run_ingestion.py
+```
 
-The application uses retrieved document context to inform answer generation.
+### 8.3 Start the question-answering application
 
-When relevant information cannot be found in the supplied documents, the application is designed to return a fallback response rather than present unsupported information as fact.
+```bash
+uv run main.py
+```
 
-This is particularly important for government information services, where inaccurate vehicle-related guidance could mislead users.
+### 8.4 Run evaluation
 
-## 11. Limitations and Future Improvements
+```bash
+uv run run_eval_dataset.py
+```
 
-The current implementation demonstrates an end-to-end RAG workflow. The following improvements could strengthen its reliability, observability and suitability for production use.
+## 9. Testing and Code Quality
 
-### 11.1 Observability and Monitoring
+Run the automated tests:
 
-**LangSmith – LLM/RAG Observability**
+```bash
+uv run pytest
+```
 
-Integrate LangSmith to provide end-to-end visibility into the RAG pipeline.
+Run Ruff checks:
 
-This would enable:
+```bash
+uv run ruff check .
+uv run ruff format --check .
+```
 
-- Tracing individual requests across retrieval and generation.
-- Inspecting retrieved document chunks and their relevance.
-- Monitoring prompts, model responses, latency and token usage.
-- Identifying failure points and performance bottlenecks.
-- Comparing model and prompt configurations.
+The automated tests cover query validation and key RAG service behaviours, including rejection of invalid inputs and graceful application termination.
 
-LangSmith would be introduced as the first observability improvement to make pipeline behaviour easier to inspect and debug.
+## 10. Limitations and Future Improvements
 
-**Sentry – Application Monitoring**
+Potential improvements include:
 
-Integrate Sentry for application-level error monitoring.
+- Introducing hybrid retrieval combining vector search and keyword-based retrieval.
+- Expanding automated integration tests and output-format compliance tests.
+- Improving evaluation coverage and consistency.
+- Adding more comprehensive sensitive-data detection.
+- Improving retrieval quality through further experimentation with chunking and relevance thresholds.
 
-This would enable:
+## 11. AI-Assisted Development
 
-- Automatic exception capture.
-- Stack-trace inspection.
-- Error grouping and diagnostics.
-- Improved visibility into application reliability.
+AI-assisted development tools were used during the implementation to support code development, debugging, documentation and exploration of design decisions.
 
-LangSmith would focus on LLM and RAG execution traces, while Sentry would focus on application errors.
-
-### 11.2 Evaluation Improvements
-
-**LLM-as-a-Judge**
-
-Introduce an LLM-as-a-Judge approach to provide qualitative assessments of generated answers against clearly defined evaluation criteria.
-
-Potential assessment areas include factual accuracy, faithfulness, completeness, relevance and appropriate handling of unsupported questions.
-
-The judge's assessments should be calibrated against human-reviewed examples rather than treated as ground truth.
-
-**Human Review and Annotation**
-
-Introduce a human-in-the-loop evaluation process.
-
-Human reviewers could:
-
-- Review representative questions, retrieved context and generated answers.
-- Annotate hallucinations, factual errors and incomplete responses.
-- Assess whether answers are sufficiently supported by the supplied documents.
-- Investigate disagreements between automated metrics and human assessments.
-- Provide reviewed examples to improve prompts and calibrate the LLM judge.
-
-Combining automated evaluation with human judgement would provide a stronger basis for assessing answer quality.
-
-### 11.3 Retrieval Improvements
-
-- Introduce hybrid retrieval combining vector similarity search with keyword-based retrieval, potentially using Reciprocal Rank Fusion (RRF).
-- Investigate reranking to improve the relevance of retrieved chunks.
-- Evaluate alternative embedding models and retrieval strategies.
-- Systematically tune chunk size, overlap and relevance thresholds.
-
-### 11.4 Application Robustness
-
-- Improve handling of ambiguous and multi-part questions.
-- Introduce more comprehensive retry and timeout strategies for external services.
-- Improve resilience to vector database and LLM provider failures.
-- Introduce automated tests for critical application behaviours, including prompt output-format compliance.
-
-### 11.5 Production Readiness
-
-- Introduce automated tests and CI/CD quality checks.
-- Establish monitoring and alerting procedures.
-- Consider containerising the complete application for consistent deployment.
-- Introduce appropriate authentication and access controls if exposed beyond a local CLI.
-
-## 12. AI-Assisted Development
-
-ChatGPT was used as an AI-assisted development tool to support implementation discussions, debugging, code review, documentation and exploration of architectural decisions.
-
-Generated suggestions were reviewed and adapted as part of the development process. The candidate is responsible for understanding and explaining the submitted implementation and its design decisions.
-
-## 13. Reproducibility and Data
-
-- The supplied GOV.UK motoring documents form the application's knowledge base.
-- The supplied evaluation CSV provides the evaluation questions and reference answers.
-- ChromaDB stores the document embeddings and metadata.
-- The enriched evaluation CSV records generated answers, retrieved context and evaluation results.
-- `uv.lock` provides a reproducible dependency installation.
-
-The ChromaDB data directory is persisted locally, allowing the indexed collection to be reused without repeating document ingestion unnecessarily.
-
-## 14. Quick Reference
-
-| Task                 | Command                       |
-| -------------------- | ----------------------------- |
-| Install dependencies | `uv sync`                     |
-| Start ChromaDB       | `docker compose up -d chroma` |
-| Ingest documents     | `uv run run_ingestion.py`     |
-| Start CLI            | `uv run main.py`              |
-| Run evaluation       | `uv run run_eval_dataset.py`  |
-| Stop ChromaDB        | `docker compose down`         |
-
-## Repository
-
-[GitHub – DPT AI Engineer](https://github.com/dolapo098/DPT_AI_ENGINEER)
+The architecture, implementation choices, testing and evaluation approach were reviewed and validated as part of the development process.
