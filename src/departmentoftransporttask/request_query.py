@@ -6,6 +6,19 @@ class RequestQuery:
 
     MAX_QUERY_LENGTH = 2000
 
+     # Payment card validation
+    MIN_CARD_LENGTH = 13
+    MAX_CARD_LENGTH = 19
+
+    # National Insurance number structure
+    NI_PREFIX_LENGTH = 2
+    NI_DIGIT_LENGTH = 6
+
+    # Luhn checksum
+    LUHN_POSITION_INTERVAL = 2
+    LUHN_MULTIPLIER = 2
+    LUHN_MAX_DIGIT = 9
+
     CARD_PATTERN = re.compile(r"(?<!\d)(?:\d[ -]?){13,19}(?!\d)")
     PASSWORD_PATTERN = re.compile(
         r"\b(?:my\s+)?password\s*(?:is|:)\s*\S+",
@@ -73,7 +86,7 @@ class RequestQuery:
         return False
 
     @staticmethod
-    def _is_luhn_valid(number: str) -> bool:
+    def _is_luhn_valid(cls, number: str) -> bool:
         """Check whether a number passes the Luhn checksum."""
 
         total = 0
@@ -81,12 +94,12 @@ class RequestQuery:
         for index, digit in enumerate(reversed(number)):
             value = int(digit)
 
-            if index % 2 == 1:
-                value *= 2
+            if index % cls.LUHN_POSITION_INTERVAL == 1:
+                value *= cls.LUHN_MULTIPLIER
 
-                if value > 9:
-                    value -= 9
+                if value > cls.LUHN_MAX_DIGIT:
+                    value -= cls.LUHN_MAX_DIGIT
 
             total += value
 
-        return total % 10 == 0
+        return total % cls.LUHN_POSITION_INTERVAL == 0

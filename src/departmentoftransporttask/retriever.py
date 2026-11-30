@@ -7,7 +7,6 @@ from departmentoftransporttask.model import Chunk
 
 logger = logging.getLogger(__name__)
 
-
 class Retriever(IRetriever):
     """Retrieves relevant chunks using vector similarity search."""
 

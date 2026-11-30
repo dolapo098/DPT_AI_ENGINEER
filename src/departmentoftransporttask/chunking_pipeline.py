@@ -2,11 +2,8 @@ import os
 from uuid import uuid4
 
 from langchain_text_splitters import RecursiveCharacterTextSplitter
-
 from departmentoftransporttask.model import Chunk, ProcessedDocument
-
 from .interface.i_chunking_pipeline import IChunkingPipeline
-
 
 class ChunkingPipeline(IChunkingPipeline):
     """Chunk documents using configurable recursive character splitting."""
@@ -16,9 +13,9 @@ class ChunkingPipeline(IChunkingPipeline):
         self.chunk_overlap = int(os.getenv("CHUNK_OVERLAP"))
 
         self.text_splitter = RecursiveCharacterTextSplitter(
-            chunk_size=self.chunk_size,
-            chunk_overlap=self.chunk_overlap,
-            separators=["\n\n", "\n", ". ", " ", ""],
+            chunk_size = self.chunk_size,
+            chunk_overlap = self.chunk_overlap,
+            separators = ["\n\n", "\n", ". ", " ", ""],
         )
 
     @property
