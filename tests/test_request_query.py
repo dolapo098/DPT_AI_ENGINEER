@@ -1,7 +1,5 @@
 import pytest
-
 from departmentoftransporttask.request_query import RequestQuery
-
 
 class TestRequestQuery:
     def test_rejects_empty_input(self):

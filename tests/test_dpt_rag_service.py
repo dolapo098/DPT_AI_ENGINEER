@@ -1,5 +1,4 @@
 from unittest.mock import Mock
-
 from departmentoftransporttask.dpt_rag_service import DPTRAGService
 
 

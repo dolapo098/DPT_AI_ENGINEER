@@ -210,9 +210,3 @@ Potential improvements include:
 - Improving evaluation coverage and consistency.
 - Adding more comprehensive sensitive-data detection.
 - Improving retrieval quality through further experimentation with chunking and relevance thresholds.
-
-## 11. AI-Assisted Development
-
-AI-assisted development tools were used during the implementation to support code development, debugging, documentation and exploration of design decisions.
-
-The architecture, implementation choices, testing and evaluation approach were reviewed and validated as part of the development process.

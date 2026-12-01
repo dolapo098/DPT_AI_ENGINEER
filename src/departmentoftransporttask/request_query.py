@@ -1,6 +1,5 @@
 import re
 
-
 class RequestQuery:
     """Handles user input and basic validation through the CLI."""
 
